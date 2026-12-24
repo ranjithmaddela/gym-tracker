@@ -67,6 +67,10 @@ details{margin-top:20px;background:var(--card);border-radius:14px;padding:12px 1
 #done{text-align:center;padding-top:48px}#done .big{font-size:4rem}
 .stats{display:flex;gap:10px;margin:20px 0}.stats div{flex:1;background:var(--card);border-radius:14px;padding:14px 4px}.stats b{display:block;font-size:1.6rem}
 @media(prefers-reduced-motion:reduce){.ph img{animation-duration:6s!important}.ph.slide img{animation:none}.ph.slide img+img{animation:flip 6s infinite}}
+.tabs{display:flex;gap:6px;background:var(--card);border-radius:16px;padding:5px;margin:0 0 12px}
+.tabs button{flex:1;padding:10px;background:none;color:var(--soft)}.tabs [aria-pressed="true"]{background:var(--hi);color:#fff}
+.meal{background:var(--card);border-radius:16px;padding:12px 14px;margin-top:10px}.meal b{display:block}.meal p{color:var(--ink)}
+.meal.plate{background:var(--hero);color:#fff}.meal.plate p{color:#c5c9d3}
 </style>
 </head>
 <body>
@@ -74,12 +78,19 @@ details{margin-top:20px;background:var(--card);border-radius:14px;padding:12px 1
 <section id="home">
  <h1>Gym tracker</h1><p id="total"></p>
  <nav id="week" aria-label="Day of the week"></nav>
+ <div class="tabs" id="tabs"><button data-t="work">Workout</button><button data-t="food">Food</button></div>
+ <div id="work">
  <div class="hero"><h2 id="title"></h2><p id="sub"></p><div class="bar" id="hbar"><i></i></div><button class="primary" id="start"></button></div>
  <h3 id="moves">Exercises</h3>
  <div id="grid"></div>
  <details><summary>Tips for fat loss and safety</summary>
   <p>Follow the weekly plan, eat protein and vegetables at meals, cut sugary drinks and sleep 7–9 hours. Belly fat drops with overall fat loss, not from crunches alone.</p>
   <p>Start with a 5-minute warm-up. Ask a gym trainer to check your form on the first visit, and stop if anything hurts.</p></details>
+ </div>
+ <div id="food" hidden>
+  <h3 id="diet"></h3>
+  <div id="meals"></div>
+ </div>
 </section>
 <section id="player" hidden>
  <div class="top"><button id="close" aria-label="Back to home">✕</button><div class="bar" id="pbar"><i></i></div><span id="pos"></span></div>
@@ -181,7 +192,33 @@ $('ex').onclick=e=>{
  if(b.dataset.step){const v=Math.max(0,(+$('w').value||0)+ +b.dataset.step);$('w').value=v;weights[n]=v;save('gym-w',weights)}
 };
 $('ex').onchange=e=>{if(e.target.id=='w'){weights[P[day][idx]]=e.target.value;save('gym-w',weights)}};
-home();
+// meals: lunch, snack, dinner. "veg|non-veg" where they differ
+const FOOD={
+Mon:['1 cup rice or 2 rotis, palak dal, beans poriyal, cucumber salad|1 cup rice or 2 rotis, chicken curry (less oil), beans poriyal, cucumber salad','A small handful of roasted peanuts and jeera buttermilk','2 rotis, paneer bhurji, mixed vegetables|2 rotis, egg bhurji, mixed vegetables'],
+Tue:['1 cup brown or red rice, rajma, bhindi, salad|1 cup brown or red rice, fish curry, bhindi, salad','Papaya or orange and a few almonds','Vegetable dalia khichdi with curd|2 rotis, grilled chicken, sautéed vegetables'],
+Wed:['2 jowar or wheat rotis, chana masala, lauki, curd|2 jowar or wheat rotis, egg curry, lauki, curd','Paneer and cucumber chaat','Tofu or paneer curry, 1 roti, big salad|Fish curry, 1 roti, big salad'],
+Thu:['Curd rice with vegetables and paneer|1 cup rice, chicken curry, rasam, vegetables','Roasted makhana and ginger tea','2 jowar rotis, moong dal, carrot and beans sabzi'],
+Fri:['Millet rice, sambar, spinach, curd|Millet rice, fish curry, spinach, curd','Banana or papaya and jeera buttermilk','Paneer tikka and salad, 1 roti|Chicken tikka and salad, 1 roti'],
+Sat:['Vegetable and paneer pulao with cucumber raita','A small handful of peanuts and 1 banana','Moong dal soup, sautéed vegetables, 1 jowar roti'],
+Sun:['A home favourite in a sensible portion, with salad first|A home favourite such as biryani in a sensible portion, with raita and salad','A bowl of papaya, orange or kiwi','Vegetable soup and paneer salad|Vegetable soup and grilled fish or chicken']};
+let tab='work';
+function food(){
+ const R='Ragi java',A='ABC juice (apple, beetroot, carrot)';
+ const b={Mon:[R,'2 idlis with sambar'],Tue:[A,'a bowl of vegetable oats upma'],Wed:[R,'1 moong dal chilla with mint chutney'],Thu:[A,'2 small pesarattu with ginger chutney'],Fri:[R,'a small bowl of vegetable poha with peanuts'],Sat:[A,'1 paneer dosa with chutney'],Sun:[R,'2 small dosas with sambar']}[day];
+ const usual=b[0]+', '+b[1]+(['Thu','Sat'].includes(day)?'':', plus 2 boiled eggs');
+ const m=FOOD[day].map(x=>{const[v,n]=x.split('|');return !['Thu','Sat'].includes(day)&&n?n:v});
+ const rows=[['On waking','Water, plus a few soaked almonds'],['Breakfast',usual],['Lunch',m[0]],['Evening snack',m[1]],['Dinner (2–3 hours before bed)',m[2]]];
+ $('meals').innerHTML=rows.map(r=>`<div class="meal"><b>${r[0]}</b><p>${r[1]}</p></div>`).join('')+'<div class="meal plate"><b>Plate guide</b><p>Half vegetables and salad, a quarter protein, a quarter rice, roti or millet.</p></div><div class="meal"><b>Easy on the stomach</b><p>Eat slowly and take a 10–15 minute walk after dinner. Skip fizzy drinks and sugar-free gum. Go light on onion, garlic, beans and cabbage.</p><p>If ABC juice causes bloating, try plain carrot juice.</p><p>See a doctor if bloating is frequent, lasts 3 weeks or more, or comes with pain, weight loss, vomiting or bowel changes.</p></div><div class="meal"><b>For two people</b><p>Same dishes for both. Adjust portions to hunger, such as an extra idli or roti.</p></div><div class="meal"><b>Every day</b><p>Drink water often. Go easy on oil, ghee, salt, sweets, fried snacks and sugar in chai.</p><p>Check with a doctor first if pregnant, breastfeeding, or managing PCOS, thyroid, diabetes or a food allergy.</p></div>';
+ $('diet').textContent=['Thu','Sat'].includes(day)?'Vegetarian day':'Non-veg day';
+}
+function view(){
+ $('work').hidden=tab!='work';$('food').hidden=tab!='food';
+ [...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==tab));
+ food();
+}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;view()}};
+$('week').addEventListener('click',food);
+home();view();
 </script>
 </body>
 </html>
